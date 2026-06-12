@@ -173,6 +173,16 @@ export default function CropPage() {
   const [isShiftPressed, setIsShiftPressed] = useState(false)
   const [shiftAspect, setShiftAspect] = useState<number | undefined>()
 
+  const [displaySize, setDisplaySize] = useState({
+    width: 0,
+    height: 0,
+  })
+
+  const [cropOutputSize, setCropOutputSize] = useState({
+    width: 0,
+    height: 0,
+  })
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Shift' && !isShiftPressed) {
@@ -212,6 +222,10 @@ export default function CropPage() {
   const onImageLoad = useCallback((e: React.SyntheticEvent<HTMLImageElement>) => {
     const { naturalWidth: nw, naturalHeight: nh, width: w, height: h } = e.currentTarget
     setNaturalSize({ w: nw, h: nh })
+    setDisplaySize({
+      width: w,
+      height: h,
+    })
     aspectRef.current = w / h
     setCrop(centerDefaultCrop(w, h))
   }, [])
@@ -226,8 +240,14 @@ export default function CropPage() {
 
   const onCropComplete = (c: PixelCrop) => {
     setCompletedCrop(c)
-    setManualX(Math.round(c.x)); setManualY(Math.round(c.y))
-    setManualW(Math.round(c.width)); setManualH(Math.round(c.height))
+
+    const scaleX = naturalSize.w / displaySize.width
+    const scaleY = naturalSize.h / displaySize.height
+
+    setCropOutputSize({
+      width: Math.round(c.width * scaleX),
+      height: Math.round(c.height * scaleY),
+    })
   }
 
   const applyManual = () => {
@@ -239,6 +259,13 @@ export default function CropPage() {
     const h = clamp(manualH, 1, img.height - y)
     const c: Crop = { unit: 'px', x, y, width: w, height: h }
     setCrop(c)
+    const scaleX = naturalSize.w / displaySize.width
+    const scaleY = naturalSize.h / displaySize.height
+
+    setCropOutputSize({
+      width: Math.round(w * scaleX),
+      height: Math.round(h * scaleY),
+    })
     setCompletedCrop({ unit: 'px', x, y, width: w, height: h })
     setManualX(x); setManualY(y); setManualW(w); setManualH(h)
   }
@@ -273,11 +300,6 @@ export default function CropPage() {
     }
   }
 
-  const scaleX = imgRef.current ? imgRef.current.naturalWidth / imgRef.current.width : 1
-  const scaleY = imgRef.current ? imgRef.current.naturalHeight / imgRef.current.height : 1
-  const cropNatW = completedCrop ? Math.round(completedCrop.width * scaleX) : 0
-  const cropNatH = completedCrop ? Math.round(completedCrop.height * scaleY) : 0
-
   return (
     <>
       <Navbar />
@@ -309,7 +331,7 @@ export default function CropPage() {
                   {completedCrop && (
                     <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                       <Typography sx={{ fontSize: 13, color: 'text.disabled' }}>Crop output</Typography>
-                      <Typography sx={{ fontSize: 13, fontWeight: 600 }}>{cropNatW} × {cropNatH}px</Typography>
+                      <Typography sx={{ fontSize: 13, fontWeight: 600 }}>{cropOutputSize.width} × {cropOutputSize.height}px</Typography>
                     </Box>
                   )}
                 </Box>
@@ -384,7 +406,7 @@ export default function CropPage() {
                 crop={crop}
                 onChange={onCropChange}
                 onComplete={onCropComplete}
-                aspect={keepAspect ? (manualW / manualH || undefined) : shiftAspect}
+                aspect={keepAspect ? (manualW > 0 && manualH > 0 ? manualW / manualH : undefined) : shiftAspect}
                 minWidth={10}
                 minHeight={10}
                 style={{ maxWidth: '100%' }}
