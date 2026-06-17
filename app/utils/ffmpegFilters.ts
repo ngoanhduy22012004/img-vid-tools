@@ -68,7 +68,7 @@ export function buildFfmpegArgs(p: BuildArgsInput): BuildArgsResult {
   const vfFilters: string[] = []
 
   // Effective dimensions after crop (used for drawtext position)
-  const outW = p.crop.enabled && p.crop.w > 0 ? p.crop.w : p.meta.width
+  // const outW = p.crop.enabled && p.crop.w > 0 ? p.crop.w : p.meta.width
   const outH = p.crop.enabled && p.crop.h > 0 ? p.crop.h : p.meta.height
 
   // 1. Auto-transpose for mobile rotation

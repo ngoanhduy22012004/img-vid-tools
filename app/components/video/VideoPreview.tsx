@@ -7,7 +7,7 @@ import { useVideoEditor } from './VideoEditorContext'
 
 // ── Logo drag ─────────────────────────────────────────────────────────
 
-function LogoOverlay({ previewW, previewH }: { previewW: number; previewH: number }) {
+function LogoOverlay({containerRef}: {containerRef: RefObject<HTMLDivElement | null>}) {
   const { logo, setLogoPosition } = useVideoEditor()
   const dragging = useRef(false)
   const startRef = useRef({ mouseX: 0, mouseY: 0, xPct: 0, yPct: 0 })
@@ -30,7 +30,12 @@ function LogoOverlay({ previewW, previewH }: { previewW: number; previewH: numbe
 
   useEffect(() => {
     const onMove = (e: MouseEvent) => {
-      if (!dragging.current || previewW === 0 || previewH === 0) return
+      const rect = containerRef.current?.getBoundingClientRect()
+
+      if (!dragging.current || !rect) return
+
+      const previewW = rect.width
+      const previewH = rect.height
       const dx = e.clientX - startRef.current.mouseX
       const dy = e.clientY - startRef.current.mouseY
       const newX = Math.max(0, Math.min(100, startRef.current.xPct + (dx / previewW) * 100))
@@ -44,13 +49,9 @@ function LogoOverlay({ previewW, previewH }: { previewW: number; previewH: numbe
       document.removeEventListener('mousemove', onMove)
       document.removeEventListener('mouseup', onUp)
     }
-  }, [previewW, previewH, setLogoPosition])
+  }, [setLogoPosition])
 
   if (!logo) return null
-
-  const logoDisplayW = (logo.widthPercent / 100) * previewW
-  const left = (logo.xPercent / 100) * previewW
-  const top = (logo.yPercent / 100) * previewH
 
   return (
     <Box
@@ -58,9 +59,9 @@ function LogoOverlay({ previewW, previewH }: { previewW: number; previewH: numbe
       onMouseDown={onMouseDown}
       sx={{
         position: 'absolute',
-        left,
-        top,
-        width: logoDisplayW,
+        left: `${logo.xPercent}%`,
+        top: `${logo.yPercent}%`,
+        width: `${logo.widthPercent}%`,
         cursor: 'move',
         userSelect: 'none',
         opacity: logo.opacity,
@@ -146,38 +147,11 @@ export default function VideoPreview() {
     videoUrl, meta, activePanel,
     cropEnabled, cropCrop, setCropCrop, cropZoom, setCropZoom, cropAspect, setCropXYWH,
     captionBlobUrl, subtitleMode,
-    logo,
     videoRef,
     posterCanvasRef,
   } = useVideoEditor()
 
   const containerRef = useRef<HTMLDivElement>(null)
-  
-  const [previewSize, setPreviewSize] = useState({
-    width: 0,
-    height: 0,
-  })
-
-  useEffect(() => {
-    const el = containerRef.current
-
-    if (!el) return
-
-    const update = () => {
-      setPreviewSize({
-        width: el.clientWidth,
-        height: el.clientHeight,
-      })
-    }
-
-    update()
-
-    const observer = new ResizeObserver(update)
-
-    observer.observe(el)
-
-    return () => observer.disconnect()
-  }, [])
 
   // Enforce trim constraints on the live video element
   useTrimConstraint(videoRef)
@@ -283,10 +257,7 @@ export default function VideoPreview() {
             </video>
 
             {/* Logo overlay */}
-            <LogoOverlay
-              previewW={previewSize.width ?? 0}
-              previewH={previewSize.height ?? 0}
-            />
+            <LogoOverlay containerRef={containerRef}/>
 
             <CaptionTrack videoRef={videoRef} />
           </Box>
