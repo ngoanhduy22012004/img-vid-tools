@@ -3,8 +3,8 @@ import Providers from './providers'
 import 'react-image-crop/dist/ReactCrop.css'
 
 export const metadata: Metadata = {
-  title: 'Image Tools',
-  description: 'Crop, convert, and manage your images locally',
+  title: 'Image-Video Tools',
+  description: 'Design and manage Images and Videos',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
