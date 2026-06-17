@@ -127,6 +127,11 @@ export function useFFmpeg(): UseFFmpegReturn {
       if (cancelledRef.current) return null
 
       setStage('Writing input files…')
+      // Clean up stale files from previous run before writing new ones
+      const filesToClean = [...opts.inputFiles.map(([n]) => n), opts.outputFile]
+      for (const name of filesToClean) {
+        try { await ffmpeg.deleteFile(name) } catch { /* file may not exist — that's fine */ }
+      }
       for (const [name, data] of opts.inputFiles) {
         if (cancelledRef.current) return null
         const bytes = data instanceof File ? await fetchFile(data) : data
@@ -136,7 +141,8 @@ export function useFFmpeg(): UseFFmpegReturn {
       if (cancelledRef.current) return null
       setStage('Encoding…')
 
-      await ffmpeg.exec(opts.args)
+      const exitCode = await ffmpeg.exec(opts.args)
+      if (exitCode !== 0) throw new Error(`FFmpeg encoding failed (exit code ${exitCode})`)
 
       if (cancelledRef.current) return null
       setStage('Reading output…')

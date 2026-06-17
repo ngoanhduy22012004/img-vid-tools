@@ -105,9 +105,17 @@ export function buildFfmpegArgs(p: BuildArgsInput): BuildArgsResult {
   const args: string[] = []
   let inputCount = 0
 
+  // Input-side seeking: -ss before -i for fast seek
+  if (p.trimIn > 0) args.push('-ss', p.trimIn.toFixed(3))
+
   // Primary video input
   args.push('-i', 'input.mp4')
   inputCount++
+
+  // Duration limit after input-side seek
+  if (p.trimOut < p.meta.durationSec) {
+    args.push('-t', (p.trimOut - p.trimIn).toFixed(3))
+  }
 
   // Logo input
   let logoInputIdx: number | null = null
@@ -127,22 +135,22 @@ export function buildFfmpegArgs(p: BuildArgsInput): BuildArgsResult {
     vttInputIdx = inputCount++
   }
 
-  // Trim flags (placed after all inputs, before encoding args)
-  if (p.trimIn > 0) args.push('-ss', p.trimIn.toFixed(3))
-  if (p.trimOut < p.meta.durationSec) args.push('-to', p.trimOut.toFixed(3))
-
   // ── Video filter chain ────────────────────────────────────────────
 
   if (logoInputIdx !== null) {
-    // Need filter_complex to combine vf + logo overlay
+    // Need filter_complex to combine vf + logo overlay.
+    // Use pixel values for scale — W/H are not valid variables in the scale filter,
+    // only in overlay. Compute logo width in pixels from the video meta.
+    const videoW = p.crop.enabled && p.crop.w > 0 ? p.crop.w : p.meta.width
+    const logoPixelW = Math.round(videoW * p.logo!.widthPercent / 100)
+    // x/y in overlay use W/H which correctly refer to the main video dimensions
     const xExpr = `(W*${(p.logo!.xPercent / 100).toFixed(4)})`
     const yExpr = `(H*${(p.logo!.yPercent / 100).toFixed(4)})`
-    const logoW  = `(W*${(p.logo!.widthPercent / 100).toFixed(4)})`
     const alphaFilter = p.logo!.opacity < 1
       ? `,format=rgba,colorchannelmixer=aa=${p.logo!.opacity.toFixed(2)}`
       : ''
 
-    const scaledLogo = `[${logoInputIdx}:v]scale=${logoW}:-1${alphaFilter}[logo]`
+    const scaledLogo = `[${logoInputIdx}:v]scale=${logoPixelW}:-1${alphaFilter}[logo]`
     const baseLabel = vfFilters.length > 0 ? '[vbase]' : '[0:v]'
     const vfPart = vfFilters.length > 0 ? `[0:v]${vfFilters.join(',')}[vbase];` : ''
     const overlayPart = `${baseLabel}[logo]overlay=x=${xExpr}:y=${yExpr}[vout]`
@@ -152,6 +160,9 @@ export function buildFfmpegArgs(p: BuildArgsInput): BuildArgsResult {
     args.push('-map', '0:a?')
   } else if (vfFilters.length > 0) {
     args.push('-vf', vfFilters.join(','))
+    args.push('-map', '0:v:0', '-map', '0:a?')
+  } else {
+    args.push('-map', '0:v:0', '-map', '0:a?')
   }
 
   // Embedded subtitles mapping
@@ -161,14 +172,14 @@ export function buildFfmpegArgs(p: BuildArgsInput): BuildArgsResult {
   }
 
   // Encoding
+  // Note: -movflags +faststart is intentionally omitted — it requires a temp file
+  // that WASM's virtual FS cannot create, causing ErrnoError. Not needed for downloads.
   args.push(
     '-c:v', 'libx264',
     '-crf', String(preset.crf),
-    '-preset', 'fast',
+    '-preset', 'ultrafast',
     '-c:a', 'aac',
     '-b:a', '128k',
-    '-movflags', '+faststart',
-    // Strip rotation metadata — pixels are already physically corrected
     '-metadata:s:v:0', 'rotate=0',
   )
 

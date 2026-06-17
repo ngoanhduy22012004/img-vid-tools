@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useRef, useCallback, RefObject, useState } from 'react'
+import { useEffect, useRef, useCallback, RefObject } from 'react'
 import { Box } from '@mui/material'
 import Cropper from 'react-easy-crop'
 import type { Area, Point } from 'react-easy-crop'
@@ -49,7 +49,7 @@ function LogoOverlay({containerRef}: {containerRef: RefObject<HTMLDivElement | n
       document.removeEventListener('mousemove', onMove)
       document.removeEventListener('mouseup', onUp)
     }
-  }, [setLogoPosition])
+  }, [containerRef, setLogoPosition])
 
   if (!logo) return null
 
