@@ -48,6 +48,12 @@ const tools = [
     title: 'Convert Images',
     description: 'Batch-convert multiple images to WebP, PNG, JPG, AVIF, BMP and more. Download all as a ZIP.',
   },
+  {
+    href: '/edit-video',
+    icon: '🎬',
+    title: 'Edit Video',
+    description: 'Trim, crop, compress, add overlays and captions, generate thumbnails, and export SEO metadata — all in the browser.',
+  },
 ]
 
 export default function Home() {
