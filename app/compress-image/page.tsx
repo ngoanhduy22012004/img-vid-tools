@@ -169,14 +169,39 @@ const PreviewLabel = styled(Typography)(({ theme }) => ({
 
 // ── Format config ────────────────────────────────────────────────────
 
-type OutputFormat = 'webp' | 'jpeg' | 'png' | 'avif'
+type OutputFormat = 'original' | 'webp' | 'jpeg' | 'png' | 'avif'
 
-const FORMATS: { value: OutputFormat; label: string; mime: string; ext: string; lossy: boolean }[] = [
-  { value: 'webp', label: 'WebP', mime: 'image/webp', ext: 'webp', lossy: true },
-  { value: 'jpeg', label: 'JPG',  mime: 'image/jpeg', ext: 'jpg',  lossy: true },
-  { value: 'png',  label: 'PNG',  mime: 'image/png',  ext: 'png',  lossy: false },
-  { value: 'avif', label: 'AVIF', mime: 'image/avif', ext: 'avif', lossy: true },
+interface FormatCfg { mime: string; ext: string; lossy: boolean; label: string }
+
+const FORMAT_MAP: Record<Exclude<OutputFormat, 'original'>, FormatCfg> = {
+  webp: { mime: 'image/webp', ext: 'webp', lossy: true,  label: 'WebP' },
+  jpeg: { mime: 'image/jpeg', ext: 'jpg',  lossy: true,  label: 'JPG'  },
+  png:  { mime: 'image/png',  ext: 'png',  lossy: false, label: 'PNG'  },
+  avif: { mime: 'image/avif', ext: 'avif', lossy: true,  label: 'AVIF' },
+}
+
+const FORMATS: { value: OutputFormat; label: string }[] = [
+  { value: 'original', label: 'Same as input' },
+  { value: 'webp',     label: 'WebP' },
+  { value: 'jpeg',     label: 'JPG'  },
+  { value: 'png',      label: 'PNG'  },
+  { value: 'avif',     label: 'AVIF' },
 ]
+
+// Canvas toBlob only supports webp, jpeg, png (avif in some browsers).
+// For unsupported input types fall back to webp.
+const MIME_TO_FORMAT: Record<string, FormatCfg> = {
+  'image/webp':  FORMAT_MAP.webp,
+  'image/jpeg':  FORMAT_MAP.jpeg,
+  'image/jpg':   FORMAT_MAP.jpeg,
+  'image/png':   FORMAT_MAP.png,
+  'image/avif':  FORMAT_MAP.avif,
+}
+
+function resolveFormat(outputFormat: OutputFormat, file: File): FormatCfg {
+  if (outputFormat !== 'original') return FORMAT_MAP[outputFormat]
+  return MIME_TO_FORMAT[file.type] ?? FORMAT_MAP.webp
+}
 
 // ── Types ────────────────────────────────────────────────────────────
 
@@ -296,7 +321,7 @@ const MAX_WIDTH_OPTIONS = [
 
 export default function CompressImagePage() {
   const [items, setItems] = useState<CompressItem[]>([])
-  const [outputFormat, setOutputFormat] = useState<OutputFormat>('webp')
+  const [outputFormat, setOutputFormat] = useState<OutputFormat>('original')
   const [mode, setMode] = useState<Mode>('quality')
   const [quality, setQuality] = useState(80)
   const [maxWidth, setMaxWidth] = useState<number | null>(null)
@@ -305,7 +330,12 @@ export default function CompressImagePage() {
   const [compressing, setCompressing] = useState(false)
   const abortRef = useRef(false)
 
-  const formatCfg = FORMATS.find(f => f.value === outputFormat)!
+  // For sidebar UI (quality label, PNG notice): use a representative format.
+  // When "original" is selected we show lossy controls (most inputs are lossy).
+  const sidebarFmt: FormatCfg = outputFormat === 'original'
+    ? FORMAT_MAP.webp
+    : FORMAT_MAP[outputFormat]
+  const sidebarIsLossy = outputFormat === 'original' ? true : sidebarFmt.lossy
 
   const effectiveMaxWidth: number | null = customWidth
     ? (parseInt(customWidth, 10) || null)
@@ -362,12 +392,14 @@ export default function CompressImagePage() {
         const img = await loadImage(item.file)
         const canvas = drawToCanvas(img, effectiveMaxWidth)
 
+        const fmt = resolveFormat(outputFormat, item.file)
+
         let blob: Blob
         let qualityUsed: number
 
-        if (!formatCfg.lossy) {
+        if (!fmt.lossy) {
           // PNG is lossless — quality param is ignored by canvas, just encode directly
-          blob = await canvasToBlob(canvas, 100, formatCfg.mime)
+          blob = await canvasToBlob(canvas, 100, fmt.mime)
           qualityUsed = 100
         } else if (mode === 'target' && targetKB) {
           const kb = parseFloat(targetKB)
@@ -375,22 +407,22 @@ export default function CompressImagePage() {
             const result = await compressToTarget(
               canvas,
               kb,
-              formatCfg.mime,
+              fmt.mime,
               (pct) => updateItem(item.id, { binarySearchProgress: pct }),
             )
             blob = result.blob
             qualityUsed = result.quality
           } else {
-            blob = await canvasToBlob(canvas, quality, formatCfg.mime)
+            blob = await canvasToBlob(canvas, quality, fmt.mime)
             qualityUsed = quality
           }
         } else {
-          blob = await canvasToBlob(canvas, quality, formatCfg.mime)
+          blob = await canvasToBlob(canvas, quality, fmt.mime)
           qualityUsed = quality
         }
 
         const resultUrl = URL.createObjectURL(blob)
-        const resultName = `${item.file.name.replace(/\.[^.]+$/, '')}.${formatCfg.ext}`
+        const resultName = `${item.file.name.replace(/\.[^.]+$/, '')}.${fmt.ext}`
 
         updateItem(item.id, {
           status: 'done',
@@ -494,7 +526,7 @@ export default function CompressImagePage() {
             </Box>
 
             {/* Quality / target controls — hidden for lossless formats */}
-            {!formatCfg.lossy ? (
+            {!sidebarIsLossy ? (
               <Box sx={{ p: 1.5, bgcolor: 'action.hover', borderRadius: 1 }}>
                 <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
                   PNG is lossless — quality settings do not apply. Resize below to reduce file size.
@@ -505,7 +537,7 @@ export default function CompressImagePage() {
                 {/* Quality slider */}
                 {mode === 'quality' && (
                   <Box>
-                    <SectionLabel>{formatCfg.label} quality: {quality}%</SectionLabel>
+                    <SectionLabel>{sidebarFmt.label} quality: {quality}%</SectionLabel>
                     <Divider sx={{ mb: 1.5 }} />
                     <Slider
                       min={1} max={100} step={1} value={quality}
@@ -651,7 +683,7 @@ export default function CompressImagePage() {
                     </Typography>
                     {item.qualityUsed !== undefined && item.qualityUsed < 100 && (
                       <Typography sx={{ fontSize: 11, color: 'text.disabled', mt: 0.2 }}>
-                        {formatCfg.label} quality: {item.qualityUsed}%
+                        {sidebarFmt.label} quality: {item.qualityUsed}%
                       </Typography>
                     )}
                     {item.status === 'error' && (
@@ -699,7 +731,7 @@ export default function CompressImagePage() {
                       />
                     </Box>
                     <Box>
-                      <PreviewLabel>After ({formatCfg.label})</PreviewLabel>
+                      <PreviewLabel>After ({sidebarFmt.label})</PreviewLabel>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={item.resultUrl}
