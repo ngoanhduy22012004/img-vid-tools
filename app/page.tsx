@@ -49,6 +49,12 @@ const tools = [
     description: 'Batch-convert multiple images to WebP, PNG, JPG, AVIF, BMP and more. Download all as a ZIP.',
   },
   {
+    href: '/compress-image',
+    icon: '🗜️',
+    title: 'Compress Images',
+    description: 'Reduce file size, resize by width, strip metadata, and export as WebP. Set a quality level or target a specific KB size.',
+  },
+  {
     href: '/edit-video',
     icon: '🎬',
     title: 'Edit Video',

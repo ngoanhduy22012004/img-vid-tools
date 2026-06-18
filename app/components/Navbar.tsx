@@ -48,6 +48,7 @@ const tabs = [
   { href: '/', label: 'Home' },
   { href: '/crop', label: 'Crop Image' },
   { href: '/convert', label: 'Convert Images' },
+  { href: '/compress-image', label: 'Compress Images' },
   { href: '/edit-video', label: 'Edit Video' },
 ]
 
