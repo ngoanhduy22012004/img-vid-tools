@@ -50,6 +50,7 @@ const tabs = [
   { href: '/convert', label: 'Convert Images' },
   { href: '/compress-image', label: 'Compress Images' },
   { href: '/edit-video', label: 'Edit Video' },
+  { href: '/data-import', label: 'Data Import' },
 ]
 
 export default function Navbar() {
@@ -64,7 +65,7 @@ export default function Navbar() {
       </Brand>
       <Tabs>
         {tabs.map((t) => (
-          <Tab key={t.href} href={t.href} active={pathname === t.href}>
+          <Tab key={t.href} href={t.href} active={pathname === t.href || (t.href !== '/' && pathname.startsWith(t.href))}>
             {t.label}
           </Tab>
         ))}
