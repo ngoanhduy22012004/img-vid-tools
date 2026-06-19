@@ -28,7 +28,6 @@ export function allValid(validations: RowValidation[]): boolean {
 }
 
 // ── Runtime schema builder ────────────────────────────────────────────
-// Constructs a Zod schema from dynamic field definitions stored in MongoDB.
 
 export function buildRuntimeSchema(fields: DynamicFieldDef[]): z.ZodObject<z.ZodRawShape> {
   const shape: Record<string, z.ZodTypeAny> = {}
@@ -36,36 +35,103 @@ export function buildRuntimeSchema(fields: DynamicFieldDef[]): z.ZodObject<z.Zod
   for (const field of fields) {
     let schema: z.ZodTypeAny
 
-    if (field.type === 'number') {
-      let s = z.coerce.number()
-      if (field.min !== undefined) s = s.min(field.min, `Min value is ${field.min}`)
-      if (field.max !== undefined) s = s.max(field.max, `Max value is ${field.max}`)
-      schema = s
+    switch (field.type) {
 
-    } else if (field.type === 'boolean') {
-      schema = z.coerce.boolean()
-
-    } else {
-      // string
-      const values = field.enumValues
-        ? field.enumValues.split(',').map(v => v.trim()).filter(Boolean)
-        : []
-
-      if (values.length >= 2) {
-        // enum validation takes priority over pattern/min/max
-        schema = z.enum(values as [string, ...string[]])
-      } else {
-        let s = z.string()
-        if (field.min !== undefined) s = s.min(field.min, `Min ${field.min} characters`)
-        if (field.max !== undefined) s = s.max(field.max, `Max ${field.max} characters`)
-        if (field.pattern) {
-          try {
-            s = s.regex(new RegExp(field.pattern), `Must match pattern: ${field.pattern}`)
-          } catch {
-            // invalid regex — skip silently
-          }
-        }
+      case 'integer': {
+        let s = z.coerce.number().int('Must be a whole number (no decimals)')
+        if (field.min !== undefined) s = s.min(field.min, `Min value is ${field.min}`)
+        if (field.max !== undefined) s = s.max(field.max, `Max value is ${field.max}`)
         schema = s
+        break
+      }
+
+      case 'float': {
+        let s = z.coerce.number()
+        if (field.min !== undefined) s = s.min(field.min, `Min value is ${field.min}`)
+        if (field.max !== undefined) s = s.max(field.max, `Max value is ${field.max}`)
+        schema = s
+        break
+      }
+
+      case 'boolean': {
+        // Coerce common spreadsheet/CSV representations
+        schema = z.preprocess((val) => {
+          if (typeof val === 'boolean') return val
+          if (val === 1 || val === 0) return val !== 0
+          const lower = String(val).toLowerCase().trim()
+          if (['true', '1', 'yes', 'on'].includes(lower))  return true
+          if (['false', '0', 'no', 'off', ''].includes(lower)) return false
+          return val
+        }, z.boolean({ error: 'Must be true/false, yes/no, or 1/0' }))
+        break
+      }
+
+      case 'email': {
+        schema = z.string().email('Invalid email address')
+        break
+      }
+
+      case 'url': {
+        schema = z.string().url('Invalid URL — must be absolute (include https://)')
+        break
+      }
+
+      case 'date': {
+        schema = z.string().date('Must be a date in YYYY-MM-DD format')
+        break
+      }
+
+      case 'datetime': {
+        schema = z.string().datetime({ message: 'Must be an ISO 8601 datetime (e.g. 2024-01-31T10:00:00Z)' })
+        break
+      }
+
+      case 'json': {
+        schema = z.preprocess((val) => {
+          if (typeof val !== 'string') return val
+          try { return JSON.parse(val) } catch { return val }
+        }, z.any().refine(
+          (v) => typeof v === 'object' && v !== null,
+          'Must be a valid JSON object or array'
+        ))
+        break
+      }
+
+      case 'array': {
+        const sep = field.separator || ','
+        const itemSchema: z.ZodTypeAny =
+          field.itemType === 'integer' ? z.coerce.number().int() :
+          field.itemType === 'float'   ? z.coerce.number() :
+          z.string()
+        schema = z.preprocess((val) => {
+          if (Array.isArray(val)) return val
+          if (typeof val === 'string') return val.split(sep).map(s => s.trim()).filter(Boolean)
+          return [val]
+        }, z.array(itemSchema, { error: `Must be an array or ${sep}-separated values` }))
+        break
+      }
+
+      case 'any': {
+        schema = z.any()
+        break
+      }
+
+      default: { // 'string'
+        const values = field.enumValues
+          ? field.enumValues.split(',').map(v => v.trim()).filter(Boolean)
+          : []
+
+        if (values.length >= 2) {
+          schema = z.enum(values as [string, ...string[]])
+        } else {
+          let s = z.string()
+          if (field.min !== undefined) s = s.min(field.min, `Min ${field.min} character${field.min !== 1 ? 's' : ''}`)
+          if (field.max !== undefined) s = s.max(field.max, `Max ${field.max} characters`)
+          if (field.pattern) {
+            try { s = s.regex(new RegExp(field.pattern), `Must match pattern: ${field.pattern}`) } catch { /* invalid regex */ }
+          }
+          schema = s
+        }
       }
     }
 

@@ -8,7 +8,6 @@ if (!MONGO_TOOL_URI) {
 
 // Cache the connection across hot-reloads in development
 declare global {
-  // eslint-disable-next-line no-var
   var _mongooseCache: { conn: typeof mongoose | null; promise: Promise<typeof mongoose> | null }
 }
 

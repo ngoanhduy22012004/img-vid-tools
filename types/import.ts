@@ -1,7 +1,21 @@
 export type Operation = 'create' | 'update' | 'upsert' | 'delete'
 export type ImportStatus = 'idle' | 'running' | 'done' | 'error'
 export type RunStatus = 'success' | 'partial' | 'failed'
-export type FieldType = 'string' | 'number' | 'boolean'
+
+export type FieldType =
+  | 'string'    // plain text — min/max length, pattern, enum
+  | 'integer'   // whole numbers — min/max value
+  | 'float'     // decimal numbers — min/max value
+  | 'boolean'   // true/false, coerces "yes"/"no"/"1"/"0"
+  | 'email'     // email format validation
+  | 'url'       // absolute URL validation
+  | 'date'      // YYYY-MM-DD
+  | 'datetime'  // ISO 8601 datetime
+  | 'json'      // parsed JSON object or array
+  | 'array'     // comma-separated → string[]/number[]
+  | 'any'       // no validation, pass through
+
+export type ArrayItemType = 'string' | 'integer' | 'float'
 
 // ── Dynamic entity config (stored in MongoDB) ─────────────────────────
 
@@ -10,10 +24,14 @@ export interface DynamicFieldDef {
   label: string
   type: FieldType
   required: boolean
-  min?: number        // string: minLength  |  number: min value
-  max?: number        // string: maxLength  |  number: max value
-  pattern?: string    // regex string (strings only)
-  enumValues?: string // comma-separated allowed values (strings only)
+  // string options
+  min?: number
+  max?: number
+  pattern?: string
+  enumValues?: string  // comma-separated
+  // array options
+  separator?: string   // default ","
+  itemType?: ArrayItemType
 }
 
 export interface EntityConfigDoc {
@@ -32,7 +50,7 @@ export interface EntityConfigDoc {
 
 export interface RowValidation {
   valid: boolean
-  errors: Record<string, string>  // field key → error message
+  errors: Record<string, string>
 }
 
 // ── Import API ────────────────────────────────────────────────────────

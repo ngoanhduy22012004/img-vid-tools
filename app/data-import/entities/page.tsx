@@ -1,6 +1,6 @@
 'use client'
 import React, { useEffect, useState, useCallback } from 'react'
-import { useForm, useFieldArray, Controller, type Resolver } from 'react-hook-form'
+import { useForm, useFieldArray, Controller, useWatch, type Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import Box from '@mui/material/Box'
@@ -27,21 +27,54 @@ import { styled } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
 import DeleteIcon from '@mui/icons-material/Delete'
 import EditIcon from '@mui/icons-material/Edit'
-import type { EntityConfigDoc, Operation, FieldType } from '@/types/import'
+import type { EntityConfigDoc, Operation, FieldType, ArrayItemType } from '@/types/import'
 
-// ── Form schema ───────────────────────────────────────────────────────
+// ── Constants ─────────────────────────────────────────────────────────
 
 const OPERATIONS: Operation[] = ['create', 'update', 'upsert', 'delete']
 
+const ALL_FIELD_TYPES: { value: FieldType; label: string; description: string }[] = [
+  { value: 'string',   label: 'String',   description: 'Plain text' },
+  { value: 'integer',  label: 'Integer',  description: 'Whole number' },
+  { value: 'float',    label: 'Float',    description: 'Decimal number' },
+  { value: 'boolean',  label: 'Boolean',  description: 'true / false' },
+  { value: 'email',    label: 'Email',    description: 'Valid email address' },
+  { value: 'url',      label: 'URL',      description: 'Absolute URL' },
+  { value: 'date',     label: 'Date',     description: 'YYYY-MM-DD' },
+  { value: 'datetime', label: 'Datetime', description: 'ISO 8601 datetime' },
+  { value: 'json',     label: 'JSON',     description: 'Object or array' },
+  { value: 'array',    label: 'Array',    description: 'List of values' },
+  { value: 'any',      label: 'Any',      description: 'No validation' },
+]
+
+// Which types expose extra constraint fields
+const TYPE_OPTIONS: Record<FieldType, readonly string[]> = {
+  string:   ['min', 'max', 'pattern', 'enumValues'],
+  integer:  ['min', 'max'],
+  float:    ['min', 'max'],
+  boolean:  [],
+  email:    [],
+  url:      [],
+  date:     [],
+  datetime: [],
+  json:     [],
+  array:    ['separator', 'itemType'],
+  any:      [],
+}
+
+// ── Form schema ───────────────────────────────────────────────────────
+
 const FieldSchema = z.object({
-  key:        z.string().min(1, 'Required').regex(/^\w+$/, 'Letters, numbers, underscore only'),
+  key:        z.string().min(1, 'Required').regex(/^\w+$/, 'Letters, numbers & underscore only'),
   label:      z.string().min(1, 'Required'),
-  type:       z.enum(['string', 'number', 'boolean']),
+  type:       z.enum(['string', 'integer', 'float', 'boolean', 'email', 'url', 'date', 'datetime', 'json', 'array', 'any']),
   required:   z.boolean(),
   min:        z.string().optional(),
   max:        z.string().optional(),
   pattern:    z.string().optional(),
   enumValues: z.string().optional(),
+  separator:  z.string().optional(),
+  itemType:   z.enum(['string', 'integer', 'float']).optional(),
 })
 
 const EntityFormSchema = z.object({
@@ -57,16 +90,17 @@ type EntityFormValues = z.infer<typeof EntityFormSchema>
 
 const EMPTY_FIELD: EntityFormValues['fields'][number] = {
   key: '', label: '', type: 'string', required: false,
-  min: '', max: '', pattern: '', enumValues: '',
+  min: '', max: '', pattern: '', enumValues: '', separator: '', itemType: 'string',
 }
 
 const DEFAULT_VALUES: EntityFormValues = {
-  label: '', endpoint: '/', operations: ['upsert'], upsertKey: '', chunkSize: 100, fields: [{ ...EMPTY_FIELD }],
+  label: '', endpoint: '/', operations: ['upsert'], upsertKey: '', chunkSize: 100,
+  fields: [{ ...EMPTY_FIELD }],
 }
 
-// ── Styled ────────────────────────────────────────────────────────────
+// ── Styled components ─────────────────────────────────────────────────
 
-const TableEl = styled('table')(({ theme }) => ({
+const EntityTable = styled('table')(({ theme }) => ({
   width: '100%', borderCollapse: 'collapse', fontSize: 13,
   '& th': {
     background: theme.palette.grey[50], padding: '10px 14px',
@@ -77,22 +111,200 @@ const TableEl = styled('table')(({ theme }) => ({
   '& tr:last-child td': { borderBottom: 'none' },
 }))
 
-const TableWrapper = styled(Box)(({ theme }) => ({
+const TableWrap = styled(Box)(({ theme }) => ({
   border: `1px solid ${theme.palette.divider}`,
   borderRadius: theme.shape.borderRadius, overflow: 'hidden',
 }))
 
-const FieldRow = styled(Box)(({ theme }) => ({
-  display: 'grid',
-  gridTemplateColumns: '1fr 1fr 110px 60px 80px 80px 1fr 1fr 40px',
-  gap: 8,
-  alignItems: 'center',
-  padding: '8px 0',
-  borderBottom: `1px solid ${theme.palette.divider}`,
-  '&:last-child': { borderBottom: 'none' },
+const FieldCard = styled(Box)(({ theme }) => ({
+  border: `1px solid ${theme.palette.divider}`,
+  borderRadius: theme.shape.borderRadius,
+  padding: '12px 16px',
+  marginBottom: 8,
+  background: theme.palette.background.paper,
 }))
 
-// ── Main component ────────────────────────────────────────────────────
+const OptionsRow = styled(Box)(({ theme }) => ({
+  marginTop: 12,
+  paddingTop: 12,
+  borderTop: `1px dashed ${theme.palette.divider}`,
+  display: 'flex',
+  gap: 12,
+  flexWrap: 'wrap',
+}))
+
+// const TypeBadge = styled(Box)(({ theme }) => ({
+//   display: 'inline-flex',
+//   alignItems: 'center',
+//   padding: '2px 8px',
+//   borderRadius: 4,
+//   fontSize: 11,
+//   fontWeight: 600,
+//   background: alpha(theme.palette.primary.main, 0.1),
+//   color: theme.palette.primary.main,
+//   fontFamily: 'monospace',
+// }))
+
+// ── Field card sub-component ──────────────────────────────────────────
+
+function FieldCardRow({
+  index,
+  control,
+  register,
+  errors,
+  onRemove,
+  canRemove,
+}: {
+  index: number
+  control: ReturnType<typeof useForm<EntityFormValues>>['control']
+  register: ReturnType<typeof useForm<EntityFormValues>>['register']
+  errors: ReturnType<typeof useForm<EntityFormValues>>['formState']['errors']
+  onRemove: () => void
+  canRemove: boolean
+}) {
+  const type = useWatch({ control, name: `fields.${index}.type` }) as FieldType
+  const options = TYPE_OPTIONS[type] ?? []
+  const fieldErrors = errors.fields?.[index]
+
+  return (
+    <FieldCard>
+      {/* ── Top row: always visible ─── */}
+      <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr 160px auto auto', gap: 1.5, alignItems: 'flex-start' }}>
+        <TextField
+          size="small" label="Key *" placeholder="e.g. slug"
+          error={!!fieldErrors?.key} helperText={fieldErrors?.key?.message}
+          {...register(`fields.${index}.key`)}
+        />
+        <TextField
+          size="small" label="Label *" placeholder="e.g. Slug"
+          error={!!fieldErrors?.label} helperText={fieldErrors?.label?.message}
+          {...register(`fields.${index}.label`)}
+        />
+
+        <Controller
+          name={`fields.${index}.type`}
+          control={control}
+          render={({ field }) => (
+            <FormControl size="small" fullWidth>
+              <InputLabel>Type</InputLabel>
+              <Select label="Type" {...field}>
+                {ALL_FIELD_TYPES.map(t => (
+                  <MenuItem key={t.value} value={t.value}>
+                    <Box>
+                      <Box sx={{ fontWeight: 600, fontSize: 13 }}>{t.label}</Box>
+                      <Box sx={{ fontSize: 11, color: 'text.secondary' }}>{t.description}</Box>
+                    </Box>
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          )}
+        />
+
+        <Controller
+          name={`fields.${index}.required`}
+          control={control}
+          render={({ field }) => (
+            <FormControlLabel
+              label="Required"
+              sx={{ m: 0, whiteSpace: 'nowrap' }}
+              control={
+                <Checkbox size="small" checked={field.value} onChange={e => field.onChange(e.target.checked)} />
+              }
+            />
+          )}
+        />
+
+        <Tooltip title="Remove field">
+          <span>
+            <IconButton size="small" color="error" onClick={onRemove} disabled={!canRemove}>
+              <DeleteIcon fontSize="small" />
+            </IconButton>
+          </span>
+        </Tooltip>
+      </Box>
+
+      {/* ── Options row: appears based on type ─── */}
+      {options.length > 0 && (
+        <OptionsRow>
+          {options.includes('min') && (
+            <TextField
+              size="small" label={type === 'string' ? 'Min length' : 'Min value'}
+              placeholder="—" type="number" sx={{ width: 120 }}
+              {...register(`fields.${index}.min`)}
+            />
+          )}
+          {options.includes('max') && (
+            <TextField
+              size="small" label={type === 'string' ? 'Max length' : 'Max value'}
+              placeholder="—" type="number" sx={{ width: 120 }}
+              {...register(`fields.${index}.max`)}
+            />
+          )}
+          {options.includes('pattern') && (
+            <TextField
+              size="small" label="Pattern (regex)"
+              placeholder="e.g. ^[a-z0-9-]+$" sx={{ flex: 1, minWidth: 180 }}
+              {...register(`fields.${index}.pattern`)}
+            />
+          )}
+          {options.includes('enumValues') && (
+            <TextField
+              size="small" label="Allowed values"
+              placeholder="e.g. draft, published, archived"
+              helperText="Comma-separated. Overrides pattern when set."
+              sx={{ flex: 1, minWidth: 220 }}
+              {...register(`fields.${index}.enumValues`)}
+            />
+          )}
+          {options.includes('separator') && (
+            <TextField
+              size="small" label="Separator"
+              placeholder="," sx={{ width: 100 }}
+              helperText='Default: ","'
+              {...register(`fields.${index}.separator`)}
+            />
+          )}
+          {options.includes('itemType') && (
+            <Controller
+              name={`fields.${index}.itemType`}
+              control={control}
+              render={({ field }) => (
+                <FormControl size="small" sx={{ width: 140 }}>
+                  <InputLabel>Item type</InputLabel>
+                  <Select label="Item type" {...field} value={field.value ?? 'string'}>
+                    <MenuItem value="string">string</MenuItem>
+                    <MenuItem value="integer">integer</MenuItem>
+                    <MenuItem value="float">float</MenuItem>
+                  </Select>
+                </FormControl>
+              )}
+            />
+          )}
+        </OptionsRow>
+      )}
+
+      {options.length === 0 && type !== 'string' && (
+        <Box sx={{ mt: 1.5, pt: 1.5, borderTop: '1px dashed', borderColor: 'divider' }}>
+          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+            No additional constraints for{' '}
+            <Box component="span" sx={{ display: 'inline', px: 0.8, py: 0.2, borderRadius: 0.5, fontSize: 11, fontWeight: 700, bgcolor: 'primary.50', color: 'primary.main', fontFamily: 'monospace' }}>{type}</Box>
+            {type === 'boolean'  && ' — accepts true/false, yes/no, 1/0'}
+            {type === 'email'    && ' — validates email format'}
+            {type === 'url'      && ' — validates absolute URL format'}
+            {type === 'date'     && ' — expects YYYY-MM-DD'}
+            {type === 'datetime' && ' — expects ISO 8601 (e.g. 2024-01-31T10:00:00Z)'}
+            {type === 'json'     && ' — parses JSON from string if needed'}
+            {type === 'any'      && ' — passes through without validation'}
+          </Typography>
+
+        </Box>
+      )}
+    </FieldCard>
+  )
+}
+
+// ── Main page ─────────────────────────────────────────────────────────
 
 export default function EntitiesPage() {
   const [entities, setEntities] = useState<EntityConfigDoc[]>([])
@@ -105,7 +317,7 @@ export default function EntitiesPage() {
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null)
 
   const {
-    register, handleSubmit, control, reset, watch,
+    register, handleSubmit, control, reset,
     formState: { errors },
   } = useForm<EntityFormValues>({
     resolver: zodResolver(EntityFormSchema) as Resolver<EntityFormValues>,
@@ -113,10 +325,8 @@ export default function EntitiesPage() {
   })
 
   const { fields: fieldArray, append, remove } = useFieldArray({ control, name: 'fields' })
-  const watchedFields = watch('fields')
-  const watchedOperations = watch('operations')
 
-  // ── Load ─────────────────────────────────────────────────────────────
+  // ── Load ──────────────────────────────────────────────────────────────
 
   const loadEntities = useCallback(async () => {
     setLoading(true); setFetchError('')
@@ -146,7 +356,7 @@ export default function EntitiesPage() {
       operations: entity.operations,
       upsertKey:  entity.upsertKey,
       chunkSize:  entity.chunkSize,
-      fields:     entity.fields.map(f => ({
+      fields: entity.fields.map(f => ({
         key:        f.key,
         label:      f.label,
         type:       f.type,
@@ -155,6 +365,8 @@ export default function EntitiesPage() {
         max:        f.max != null ? String(f.max) : '',
         pattern:    f.pattern ?? '',
         enumValues: f.enumValues ?? '',
+        separator:  f.separator ?? '',
+        itemType:   (f.itemType ?? 'string') as ArrayItemType,
       })),
     })
     setDialogOpen(true)
@@ -164,25 +376,25 @@ export default function EntitiesPage() {
 
   const onSubmit = async (data: EntityFormValues) => {
     setSaving(true); setSaveError('')
-
     const payload = {
       ...data,
       fields: data.fields.map(f => ({
-        key:        f.key,
-        label:      f.label,
-        type:       f.type as FieldType,
-        required:   f.required,
-        min:        f.min !== '' && f.min !== undefined ? Number(f.min) : undefined,
-        max:        f.max !== '' && f.max !== undefined ? Number(f.max) : undefined,
-        pattern:    f.pattern || undefined,
-        enumValues: f.enumValues || undefined,
+        key:      f.key,
+        label:    f.label,
+        type:     f.type,
+        required: f.required,
+        ...(f.min         ? { min: Number(f.min) }       : {}),
+        ...(f.max         ? { max: Number(f.max) }       : {}),
+        ...(f.pattern     ? { pattern: f.pattern }       : {}),
+        ...(f.enumValues  ? { enumValues: f.enumValues } : {}),
+        ...(f.separator   ? { separator: f.separator }   : {}),
+        ...(f.itemType    ? { itemType: f.itemType }     : {}),
       })),
     }
-
     try {
-      const url  = editingId ? `/api/entities/${editingId}` : '/api/entities'
+      const url    = editingId ? `/api/entities/${editingId}` : '/api/entities'
       const method = editingId ? 'PUT' : 'POST'
-      const res  = await fetch(url, {
+      const res    = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -207,11 +419,11 @@ export default function EntitiesPage() {
 
   return (
     <Box>
-      <Box sx={{ display: 'flex', alignItems: 'center', mb: 3, gap: 2 }}>
+      <Box sx={{ display: 'flex', alignItems: 'flex-start', mb: 3, gap: 2 }}>
         <Box sx={{ flex: 1 }}>
           <Typography variant="h5" sx={{ fontWeight: 700, mb: 0.5 }}>Entities</Typography>
           <Typography sx={{ color: 'text.secondary', fontSize: 14 }}>
-            Define the entity types you can import — each maps to a backend API endpoint.
+            Define the entity types you can import. Each maps to a backend API endpoint with typed, validated fields.
           </Typography>
         </Box>
         <Button variant="contained" disableElevation startIcon={<AddIcon />} onClick={openCreate}>
@@ -220,7 +432,7 @@ export default function EntitiesPage() {
       </Box>
 
       {fetchError && <Alert severity="error" sx={{ mb: 2 }}>{fetchError}</Alert>}
-      {loading && <CircularProgress size={24} />}
+      {loading   && <CircularProgress size={24} />}
 
       {!loading && entities.length === 0 && (
         <Alert severity="info">
@@ -229,8 +441,8 @@ export default function EntitiesPage() {
       )}
 
       {!loading && entities.length > 0 && (
-        <TableWrapper>
-          <TableEl>
+        <TableWrap>
+          <EntityTable>
             <thead>
               <tr>
                 <th>Label</th>
@@ -256,7 +468,21 @@ export default function EntitiesPage() {
                   </td>
                   <td><code style={{ fontSize: 12 }}>{e.upsertKey}</code></td>
                   <td>{e.chunkSize}</td>
-                  <td>{e.fields.length} field{e.fields.length !== 1 ? 's' : ''}</td>
+                  <td>
+                    <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
+                      {e.fields.map(f => (
+                        <Tooltip key={f.key} title={`${f.type}${f.required ? ' · required' : ''}`} arrow>
+                          <Chip
+                            label={f.key}
+                            size="small"
+                            variant={f.required ? 'filled' : 'outlined'}
+                            color={f.required ? 'primary' : 'default'}
+                            sx={{ fontSize: 11 }}
+                          />
+                        </Tooltip>
+                      ))}
+                    </Box>
+                  </td>
                   <td>
                     <Box sx={{ display: 'flex', gap: 0.5 }}>
                       <Tooltip title="Edit">
@@ -272,57 +498,55 @@ export default function EntitiesPage() {
                 </tr>
               ))}
             </tbody>
-          </TableEl>
-        </TableWrapper>
+          </EntityTable>
+        </TableWrap>
       )}
 
       {/* ── Create / Edit dialog ─────────────────────────────────────── */}
-      <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="lg" fullWidth>
+      <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="md" fullWidth>
         <DialogTitle sx={{ fontWeight: 700 }}>
           {editingId ? 'Edit Entity' : 'New Entity'}
         </DialogTitle>
         <DialogContent dividers>
           <Box component="form" id="entity-form" onSubmit={handleSubmit(onSubmit)}>
 
-            {/* Basic info */}
+            {/* ── Basic info ─── */}
             <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2, mb: 3 }}>
               <TextField
-                label="Label" size="small" fullWidth
-                placeholder="e.g. Products"
+                label="Label" size="small" fullWidth placeholder="e.g. Products"
                 error={!!errors.label} helperText={errors.label?.message}
                 {...register('label')}
               />
               <TextField
-                label="API Endpoint" size="small" fullWidth
-                placeholder="e.g. /products"
+                label="API Endpoint" size="small" fullWidth placeholder="e.g. /products"
                 error={!!errors.endpoint} helperText={errors.endpoint?.message}
                 {...register('endpoint')}
               />
               <TextField
                 label="Upsert Key" size="small" fullWidth
-                placeholder="Field that identifies a unique record, e.g. slug"
+                placeholder="Field used to match existing records, e.g. slug"
                 error={!!errors.upsertKey} helperText={errors.upsertKey?.message}
                 {...register('upsertKey')}
               />
               <TextField
-                label="Chunk Size" size="small" fullWidth type="number"
-                placeholder="100"
-                error={!!errors.chunkSize} helperText={errors.chunkSize?.message ?? 'Rows per API request'}
+                label="Chunk Size" size="small" fullWidth type="number" placeholder="100"
+                error={!!errors.chunkSize}
+                helperText={errors.chunkSize?.message ?? 'Number of rows sent per API request'}
                 {...register('chunkSize')}
               />
             </Box>
 
-            {/* Operations */}
+            {/* ── Operations ─── */}
             <Box sx={{ mb: 3 }}>
               <Typography sx={{ fontWeight: 600, fontSize: 13, mb: 1 }}>
                 Allowed Operations
                 {errors.operations && (
                   <Typography component="span" sx={{ color: 'error.main', fontSize: 12, ml: 1 }}>
-                    {errors.operations.message}
+                    — {(errors.operations as { message?: string }).message}
                   </Typography>
                 )}
               </Typography>
-              <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+              <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
                 {OPERATIONS.map(op => (
                   <Controller
                     key={op}
@@ -331,7 +555,7 @@ export default function EntitiesPage() {
                     render={({ field }) => (
                       <FormControlLabel
                         label={op}
-                        sx={{ textTransform: 'capitalize', m: 0 }}
+                        sx={{ textTransform: 'capitalize', m: 0, mr: 1 }}
                         control={
                           <Checkbox
                             size="small"
@@ -353,92 +577,32 @@ export default function EntitiesPage() {
 
             <Divider sx={{ mb: 3 }} />
 
-            {/* Fields */}
-            <Box sx={{ display: 'flex', alignItems: 'center', mb: 1.5, gap: 2 }}>
+            {/* ── Fields ─── */}
+            <Box sx={{ display: 'flex', alignItems: 'center', mb: 2, gap: 2 }}>
               <Typography sx={{ fontWeight: 600, fontSize: 13 }}>
                 Fields
                 {errors.fields?.root && (
                   <Typography component="span" sx={{ color: 'error.main', fontSize: 12, ml: 1 }}>
-                    {errors.fields.root.message}
+                    — {errors.fields.root.message}
                   </Typography>
                 )}
               </Typography>
-              <Button
-                size="small" startIcon={<AddIcon />}
-                onClick={() => append({ ...EMPTY_FIELD })}
-              >
+              <Button size="small" startIcon={<AddIcon />} onClick={() => append({ ...EMPTY_FIELD })}>
                 Add Field
               </Button>
             </Box>
 
-            {/* Column headers */}
-            <FieldRow sx={{ borderBottom: '2px solid', borderColor: 'divider', pb: 0.5, mb: 0 }}>
-              {['Key *', 'Label *', 'Type', 'Req.', 'Min', 'Max', 'Pattern (regex)', 'Enum values', ''].map(h => (
-                <Typography key={h} variant="caption" sx={{ fontWeight: 600, color: 'text.secondary' }}>{h}</Typography>
-              ))}
-            </FieldRow>
-
-            {fieldArray.map((f, i) => {
-              const fieldType = watchedFields?.[i]?.type ?? 'string'
-              return (
-                <FieldRow key={f.id}>
-                  <TextField
-                    size="small" placeholder="key" fullWidth
-                    error={!!errors.fields?.[i]?.key}
-                    helperText={errors.fields?.[i]?.key?.message}
-                    {...register(`fields.${i}.key`)}
-                  />
-                  <TextField
-                    size="small" placeholder="Label" fullWidth
-                    error={!!errors.fields?.[i]?.label}
-                    helperText={errors.fields?.[i]?.label?.message}
-                    {...register(`fields.${i}.label`)}
-                  />
-                  <FormControl size="small" fullWidth>
-                    <Select defaultValue="string" {...register(`fields.${i}.type`)}>
-                      <MenuItem value="string">string</MenuItem>
-                      <MenuItem value="number">number</MenuItem>
-                      <MenuItem value="boolean">boolean</MenuItem>
-                    </Select>
-                  </FormControl>
-                  <Controller
-                    name={`fields.${i}.required`}
-                    control={control}
-                    render={({ field }) => (
-                      <Checkbox size="small" checked={field.value} onChange={e => field.onChange(e.target.checked)} />
-                    )}
-                  />
-                  <TextField
-                    size="small" placeholder="—" type="number" fullWidth
-                    disabled={fieldType === 'boolean'}
-                    {...register(`fields.${i}.min`)}
-                  />
-                  <TextField
-                    size="small" placeholder="—" type="number" fullWidth
-                    disabled={fieldType === 'boolean'}
-                    {...register(`fields.${i}.max`)}
-                  />
-                  <TextField
-                    size="small" placeholder="^[a-z]+$" fullWidth
-                    disabled={fieldType !== 'string'}
-                    {...register(`fields.${i}.pattern`)}
-                  />
-                  <TextField
-                    size="small" placeholder="a, b, c" fullWidth
-                    disabled={fieldType !== 'string'}
-                    {...register(`fields.${i}.enumValues`)}
-                  />
-                  <IconButton size="small" color="error" onClick={() => remove(i)} disabled={fieldArray.length === 1}>
-                    <DeleteIcon fontSize="small" />
-                  </IconButton>
-                </FieldRow>
-              )
-            })}
-
-            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 1 }}>
-              Min/Max: for strings = character length; for numbers = value range.
-              Enum values: comma-separated allowed values (strings only).
-            </Typography>
+            {fieldArray.map((f, i) => (
+              <FieldCardRow
+                key={f.id}
+                index={i}
+                control={control}
+                register={register}
+                errors={errors}
+                onRemove={() => remove(i)}
+                canRemove={fieldArray.length > 1}
+              />
+            ))}
 
             {saveError && <Alert severity="error" sx={{ mt: 2 }}>{saveError}</Alert>}
           </Box>
@@ -465,7 +629,10 @@ export default function EntitiesPage() {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setDeleteConfirm(null)}>Cancel</Button>
-          <Button variant="contained" color="error" disableElevation onClick={() => deleteConfirm && handleDelete(deleteConfirm)}>
+          <Button
+            variant="contained" color="error" disableElevation
+            onClick={() => deleteConfirm && handleDelete(deleteConfirm)}
+          >
             Delete
           </Button>
         </DialogActions>

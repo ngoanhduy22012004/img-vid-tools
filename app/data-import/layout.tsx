@@ -2,7 +2,7 @@
 import React from 'react'
 import NextLink from 'next/link'
 import { usePathname } from 'next/navigation'
-import { styled, alpha } from '@mui/material'
+import { styled } from '@mui/material'
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import Navbar from '@/app/components/Navbar'

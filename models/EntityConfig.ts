@@ -10,16 +10,22 @@ export interface IEntityConfig extends Document {
   fields: DynamicFieldDef[]
 }
 
+const ALL_TYPES = ['string', 'integer', 'float', 'boolean', 'email', 'url', 'date', 'datetime', 'json', 'array', 'any']
+
 const FieldDefSchema = new Schema<DynamicFieldDef>(
   {
     key:        { type: String, required: true },
     label:      { type: String, required: true },
-    type:       { type: String, required: true, enum: ['string', 'number', 'boolean'] },
+    type:       { type: String, required: true, enum: ALL_TYPES },
     required:   { type: Boolean, required: true, default: false },
+    // string options
     min:        { type: Number },
     max:        { type: Number },
     pattern:    { type: String },
     enumValues: { type: String },
+    // array options
+    separator:  { type: String },
+    itemType:   { type: String, enum: ['string', 'integer', 'float'] },
   },
   { _id: false }
 )
