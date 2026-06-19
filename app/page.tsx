@@ -1,8 +1,6 @@
 'use client'
 import NextLink from 'next/link'
-import { styled, alpha } from '@mui/material'
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
+import { styled, alpha, Box, Typography } from '@mui/material'
 import Navbar from './components/Navbar'
 
 const Main = styled(Box)({
@@ -59,6 +57,12 @@ const tools = [
     icon: '🎬',
     title: 'Edit Video',
     description: 'Trim, crop, compress, add overlays and captions, generate thumbnails, and export SEO metadata — all in the browser.',
+  },
+  {
+    href: '/data-import',
+    icon: '📥',
+    title: 'Data Import',
+    description: 'Import and manage entity data from spreadsheets or CSV files. Map columns, validate, and push records in bulk.',
   },
 ]
 

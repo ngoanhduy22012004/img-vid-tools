@@ -1,8 +1,6 @@
 'use client'
 import { useRef, useState, DragEvent } from 'react'
-import { styled, alpha } from '@mui/material'
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
+import { styled, alpha, Box, Typography } from '@mui/material'
 
 const Zone = styled(Box, {
   shouldForwardProp: (p) => p !== 'dragging',

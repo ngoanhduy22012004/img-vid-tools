@@ -1,9 +1,8 @@
 'use client'
 import NextLink from 'next/link'
 import { usePathname } from 'next/navigation'
-import { styled, alpha } from '@mui/material'
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
+import { useState, useRef, useEffect } from 'react'
+import { styled, alpha, Box, Typography, Popper, Paper, MenuList, MenuItem } from '@mui/material'
 
 const Nav = styled(Box)(({ theme }) => ({
   position: 'sticky',
@@ -25,7 +24,7 @@ const Brand = styled(Box)({
   marginRight: 16,
 })
 
-const Tabs = styled(Box)({ display: 'flex', gap: 4 })
+const Tabs = styled(Box)({ display: 'flex', gap: 4, alignItems: 'center' })
 
 const Tab = styled(NextLink, {
   shouldForwardProp: (p) => p !== 'active',
@@ -44,17 +43,57 @@ const Tab = styled(NextLink, {
   },
 }))
 
-const tabs = [
-  { href: '/', label: 'Home' },
-  { href: '/crop', label: 'Crop Image' },
-  { href: '/convert', label: 'Convert Images' },
-  { href: '/compress-image', label: 'Compress Images' },
-  { href: '/edit-video', label: 'Edit Video' },
-  { href: '/data-import', label: 'Data Import' },
+const DropdownButton = styled('button', {
+  shouldForwardProp: (p) => p !== 'active',
+})<{ active?: boolean }>(({ theme, active }) => ({
+  padding: '8px 18px',
+  borderRadius: theme.shape.borderRadius,
+  fontSize: 14,
+  fontWeight: active ? 600 : 500,
+  color: active ? theme.palette.primary.main : theme.palette.text.secondary,
+  background: active ? theme.palette.primary.light : 'transparent',
+  border: 'none',
+  cursor: 'pointer',
+  display: 'flex',
+  alignItems: 'center',
+  gap: 6,
+  transition: 'background 0.2s, color 0.2s',
+  '&:hover': {
+    background: theme.palette.primary.light,
+    color: theme.palette.primary.main,
+  },
+}))
+
+const toolItems = [
+  { href: '/crop', label: 'Crop Image', icon: '✂️' },
+  { href: '/convert', label: 'Convert Images', icon: '🔄' },
+  { href: '/compress-image', label: 'Compress Images', icon: '🗜️' },
+  { href: '/edit-video', label: 'Edit Video', icon: '🎬' },
+  { href: '/data-import', label: 'Data Import', icon: '📥' },
 ]
 
 export default function Navbar() {
   const pathname = usePathname()
+  const [open, setOpen] = useState(false)
+  const anchorRef = useRef<HTMLButtonElement>(null)
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null)
+
+  const toolActive = toolItems.some((t) => pathname.startsWith(t.href))
+
+  const handleMouseEnter = () => {
+    if (closeTimer.current) clearTimeout(closeTimer.current)
+    setOpen(true)
+  }
+
+  const handleMouseLeave = () => {
+    closeTimer.current = setTimeout(() => setOpen(false), 120)
+  }
+
+  useEffect(() => {
+    setAnchorEl(anchorRef.current)
+  }, [])
+
   return (
     <Nav>
       <Brand>
@@ -64,11 +103,44 @@ export default function Navbar() {
         </Typography>
       </Brand>
       <Tabs>
-        {tabs.map((t) => (
-          <Tab key={t.href} href={t.href} active={pathname === t.href || (t.href !== '/' && pathname.startsWith(t.href))}>
-            {t.label}
-          </Tab>
-        ))}
+        <Tab href="/" active={pathname === '/'}>
+          Home
+        </Tab>
+
+        <DropdownButton
+          ref={anchorRef}
+          active={toolActive}
+          onMouseEnter={handleMouseEnter}
+          onMouseLeave={handleMouseLeave}
+        >
+          Tools
+          <span style={{ fontSize: 10, marginTop: 1 }}>{open ? '▲' : '▼'}</span>
+        </DropdownButton>
+
+        <Popper open={open} anchorEl={anchorEl} placement="bottom-start" style={{ zIndex: 200 }}>
+          <Paper
+            elevation={4}
+            onMouseEnter={handleMouseEnter}
+            onMouseLeave={handleMouseLeave}
+            sx={{ mt: 0.5, minWidth: 200, borderRadius: 2, overflow: 'hidden' }}
+          >
+            <MenuList disablePadding>
+              {toolItems.map((item) => (
+                <MenuItem
+                  key={item.href}
+                  component={NextLink}
+                  href={item.href}
+                  selected={pathname === item.href || pathname.startsWith(item.href)}
+                  onClick={() => setOpen(false)}
+                  sx={{ gap: 1.5, fontSize: 14, py: 1.2 }}
+                >
+                  <span>{item.icon}</span>
+                  {item.label}
+                </MenuItem>
+              ))}
+            </MenuList>
+          </Paper>
+        </Popper>
       </Tabs>
     </Nav>
   )
