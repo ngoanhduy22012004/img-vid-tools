@@ -1,14 +1,10 @@
 'use client'
-import React, { useEffect, useState, useCallback } from 'react'
-import {
-  useForm,
-  useFieldArray,
-  Controller,
-  useWatch,
-  type Resolver
-} from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { z } from 'zod'
+import {
+  Add as AddIcon,
+  Delete as DeleteIcon,
+  Edit as EditIcon
+} from '@mui/icons-material'
 import {
   Box,
   Typography,
@@ -32,11 +28,15 @@ import {
   Divider,
   styled
 } from '@mui/material'
+import React, { useEffect, useState, useCallback } from 'react'
 import {
-  Add as AddIcon,
-  Delete as DeleteIcon,
-  Edit as EditIcon
-} from '@mui/icons-material'
+  useForm,
+  useFieldArray,
+  Controller,
+  useWatch,
+  type Resolver
+} from 'react-hook-form'
+import { z } from 'zod'
 import type {
   EntityConfigDoc,
   Operation,

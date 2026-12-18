@@ -5,9 +5,9 @@
 //   5xx / network  → fail closed ("unavailable"): crawling may not start / must pause
 import { createHash } from 'node:crypto'
 import robotsParser from 'robots-parser'
+import type { RobotsInfo } from '@/types/crawl'
 import { DISCOVERY, ROBOTS_UA_TOKEN } from '../config'
 import { pinnedFetchFollow } from '../security/pinnedFetch'
-import type { RobotsInfo } from '@/types/crawl'
 
 export interface RobotsPolicy {
   info: RobotsInfo

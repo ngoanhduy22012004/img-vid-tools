@@ -220,10 +220,3 @@ export interface ExportDto {
 }
 
 export type JobAction = 'pause' | 'resume' | 'stop' | 'acknowledge' | 'recrawl'
-
-export interface ApiError {
-  success: false
-  error: string
-  requestId?: string
-  code?: string
-}

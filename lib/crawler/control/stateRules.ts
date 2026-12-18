@@ -18,7 +18,6 @@ export function canTransition(from: JobStatus, to: JobStatus): boolean {
   return TRANSITIONS[from]?.includes(to) ?? false
 }
 
-export const TERMINAL: JobStatus[] = ['completed', 'failed', 'stopped']
 export const ACTIVE: JobStatus[] = ['queued', 'running', 'pausing']
 
 /** Which statuses each user action may be applied from. */

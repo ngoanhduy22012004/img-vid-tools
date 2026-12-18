@@ -30,7 +30,10 @@ export interface RawHtmlExtraction {
   textLength: number
   signals: {
     passwordInput: boolean
+    /** A CAPTCHA widget is present (often just protecting a form on a normal page). */
     captcha: boolean
+    /** A bot-challenge interstitial (e.g. Cloudflare "Just a moment") replaces the page. */
+    challenge?: boolean
     challengeTitle: boolean
     paywall: boolean
   }
@@ -153,8 +156,9 @@ function extractInPage(limits: typeof EXTRACT_LIMITS): RawHtmlExtraction {
 
   const bodyText = doc.body?.innerText ?? ''
   const pwd = Array.from(doc.querySelectorAll('input[type="password"]')).some(i => (i as HTMLElement).offsetParent !== null)
+  const challenge = !!doc.querySelector('#challenge-form, #cf-challenge-running, .cf-browser-verification, #challenge-stage, #cf-please-wait')
   const captcha = !!doc.querySelector(
-    'iframe[src*="recaptcha"], iframe[src*="hcaptcha"], iframe[src*="challenges.cloudflare.com"], iframe[src*="turnstile"], #challenge-form, #cf-challenge-running, .cf-browser-verification, .g-recaptcha, .h-captcha, [data-sitekey]'
+    'iframe[src*="recaptcha"], iframe[src*="hcaptcha"], iframe[src*="challenges.cloudflare.com"], iframe[src*="turnstile"], .g-recaptcha, .h-captcha, [data-sitekey]'
   )
   const challengeTitle = /just a moment|attention required|access denied|verify you are (a )?human|are you a robot|captcha/i.test(doc.title)
   const paywall = !!doc.querySelector('[class*="paywall" i], [id*="paywall" i], [data-paywall]')
@@ -173,7 +177,7 @@ function extractInPage(limits: typeof EXTRACT_LIMITS): RawHtmlExtraction {
     termsLinks,
     structure: parts.join('|'),
     textLength: bodyText.length,
-    signals: { passwordInput: pwd, captcha, challengeTitle, paywall },
+    signals: { passwordInput: pwd, captcha, challenge, challengeTitle, paywall },
   }
 }
 
@@ -182,9 +186,16 @@ export async function extractHtml(page: Page): Promise<RawHtmlExtraction> {
 }
 
 /** Decide whether a rendered page is behind an access restriction we must not bypass. */
+/** Below this much visible text, a page with a CAPTCHA or login form is treated as a gate. */
+const GATE_TEXT_CHARS = 1500
+
 export function restrictionOf(x: Pick<RawHtmlExtraction, 'signals' | 'textLength'>): string | null {
-  if (x.signals.captcha || x.signals.challengeTitle) return 'CAPTCHA / bot challenge'
-  if (x.signals.passwordInput && x.textLength < 1500) return 'Login required'
+  if (x.signals.challenge || x.signals.challengeTitle) return 'CAPTCHA / bot challenge'
+  // A CAPTCHA that only protects a form on a normal content page (e.g. an invisible reCAPTCHA on a
+  // contact form) does not restrict the page; one that is essentially the whole page is a gate.
+  // Either way the CAPTCHA itself is never touched and forms are never submitted.
+  if (x.signals.captcha && x.textLength < GATE_TEXT_CHARS) return 'CAPTCHA gate'
+  if (x.signals.passwordInput && x.textLength < GATE_TEXT_CHARS) return 'Login required'
   if (x.signals.paywall) return 'Paywall detected'
   return null
 }

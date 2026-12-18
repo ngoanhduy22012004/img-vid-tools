@@ -1,10 +1,10 @@
 'use client'
-import React, { useState } from 'react'
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined'
+import OpenInNewIcon from '@mui/icons-material/OpenInNew'
 import {
   Box, Typography, IconButton, Tooltip, Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions, Button, FormControlLabel, Switch, Chip,
 } from '@mui/material'
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined'
-import OpenInNewIcon from '@mui/icons-material/OpenInNew'
+import React, { useState } from 'react'
 import type { JobSummaryDto } from '@/types/crawl'
 import { crawlApi, CrawlApiError } from './api'
 import { Card, SectionTitle, StatusChip, QualityChip, fmtDate, ACTIVE_STATUSES } from './ui'

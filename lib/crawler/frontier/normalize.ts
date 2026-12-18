@@ -60,10 +60,6 @@ export class TrapTracker {
   /** @param maxHosts distinct hosts allowed (whole-domain crawls); counters are kept per host. */
   constructor(private maxHosts = Infinity) {}
 
-  get hostCount(): number {
-    return this.hosts.size
-  }
-
   check(url: URL): TrapReason | null {
     const host = url.hostname.toLowerCase()
     if (!this.hosts.has(host) && this.hosts.size >= this.maxHosts) return 'too_many_hosts'

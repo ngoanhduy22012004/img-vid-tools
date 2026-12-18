@@ -117,7 +117,10 @@ export async function resolvePublic(hostname: string): Promise<{ address: string
   return results.map(r => ({ address: assertPublicIp(r.address), family: r.family === 6 ? 6 : 4 }))
 }
 
-/** Full check for a URL that is about to be fetched. */
+/**
+ * Full check for a URL that is about to be fetched.
+ * @public Not called yet: callers use parseHttpUrl + resolvePublic directly (see knip.json).
+ */
 export async function assertFetchable(raw: string | URL): Promise<URL> {
   const url = typeof raw === 'string' ? parseHttpUrl(raw) : parseHttpUrl(raw.href)
   await resolvePublic(url.hostname)

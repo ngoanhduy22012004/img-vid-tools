@@ -6,9 +6,9 @@
 //   server env vars (never via the unauthenticated settings UI), so nobody can repoint
 //   authentication at a server they control.
 import { createHash } from 'node:crypto'
-import type { NextRequest } from 'next/server'
-import { getRedis } from '@/lib/redis'
 import { API } from '@/lib/crawler/config'
+import { getRedis } from '@/lib/redis'
+import type { NextRequest } from 'next/server'
 
 export interface AuthUser {
   userId: string

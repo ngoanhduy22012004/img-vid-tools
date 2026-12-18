@@ -1,6 +1,6 @@
 'use client'
-import React from 'react'
 import { Box, Typography, Alert, Link, Divider, Tooltip } from '@mui/material'
+import React from 'react'
 import type { DiscoveryReport } from '@/types/crawl'
 import { Card, SectionTitle, VerdictChip, fmtDate, safeHref } from './ui'
 

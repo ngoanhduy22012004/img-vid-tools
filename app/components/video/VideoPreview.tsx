@@ -1,9 +1,9 @@
 'use client'
-import { useEffect, useRef, useCallback, RefObject } from 'react'
 import { Box } from '@mui/material'
+import { useEffect, useRef, useCallback, RefObject } from 'react'
 import Cropper from 'react-easy-crop'
-import type { Area, Point } from 'react-easy-crop'
 import { useVideoEditor } from './VideoEditorContext'
+import type { Area, Point } from 'react-easy-crop'
 
 // ── Logo drag ─────────────────────────────────────────────────────────
 

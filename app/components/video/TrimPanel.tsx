@@ -1,6 +1,6 @@
 'use client'
-import { useState, useEffect } from 'react'
 import { Box, Slider, TextField, Typography } from '@mui/material'
+import { useState, useEffect } from 'react'
 import { useVideoEditor, secToMmss, mmssToSec } from './VideoEditorContext'
 
 export default function TrimPanel() {

@@ -1,5 +1,5 @@
 // Server only. Shared Redis connections (cached across dev hot-reloads).
-import IORedis, { type Redis, type RedisOptions } from 'ioredis'
+import IORedis, { type Redis } from 'ioredis'
 
 declare global {
   var _crawlRedis: Redis | undefined
@@ -21,10 +21,6 @@ export function getRedis(): Redis {
 }
 
 /** BullMQ needs its own connections with maxRetriesPerRequest = null for blocking commands. */
-export function bullConnectionOptions(): RedisOptions & { url: string } {
-  return { url: redisUrl(), maxRetriesPerRequest: null, enableReadyCheck: true }
-}
-
 export function createBullConnection(): Redis {
   const conn = new IORedis(redisUrl(), { maxRetriesPerRequest: null, enableReadyCheck: true })
   conn.on('error', err => console.error('[redis:bullmq]', err.message))

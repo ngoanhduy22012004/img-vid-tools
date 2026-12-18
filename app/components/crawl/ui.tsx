@@ -1,6 +1,6 @@
 'use client'
-import React from 'react'
 import { styled, Box, Chip, Typography, type ChipProps } from '@mui/material'
+import React from 'react'
 import type { DiscoveryVerdict, JobStatus, QualityVerdict } from '@/types/crawl'
 
 export const Card = styled(Box)(({ theme }) => ({

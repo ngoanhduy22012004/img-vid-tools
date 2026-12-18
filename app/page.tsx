@@ -1,6 +1,6 @@
 'use client'
-import NextLink from 'next/link'
 import { styled, alpha, Box, Typography } from '@mui/material'
+import NextLink from 'next/link'
 import Navbar from './components/Navbar'
 
 const Main = styled(Box)({

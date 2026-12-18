@@ -4,8 +4,8 @@
 // pinnedRequest, which validates scheme, scope and destination IP, then fulfilled back.
 import { chromium, type Browser, type BrowserContext, type Route, type Request } from 'playwright'
 import { BROWSER, CRAWLER_USER_AGENT, FETCH } from '../config'
-import { GuardError, inScope, parseHttpUrl, type Scope } from '../security/urlGuard'
 import { pinnedFetchFollow, pinnedRequest, TooLargeError } from '../security/pinnedFetch'
+import { GuardError, inScope, parseHttpUrl, type Scope } from '../security/urlGuard'
 
 declare global {
   var _crawlBrowser: Promise<Browser> | undefined
@@ -44,6 +44,7 @@ export async function getBrowser(): Promise<Browser> {
   return global._crawlBrowser
 }
 
+/** @public Not called yet: intended for graceful worker shutdown (see knip.json). */
 export async function closeBrowser(): Promise<void> {
   const p = global._crawlBrowser
   global._crawlBrowser = undefined

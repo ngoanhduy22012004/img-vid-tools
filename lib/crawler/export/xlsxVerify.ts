@@ -4,9 +4,9 @@
 // counts <row> elements per worksheet. Constant memory apart from the two small XML parts.
 import fs from 'node:fs'
 import fsp from 'node:fs/promises'
-import zlib from 'node:zlib'
 import { Transform, type TransformCallback } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
+import zlib from 'node:zlib'
 
 interface ZipEntry {
   name: string

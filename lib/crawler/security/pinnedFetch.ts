@@ -3,12 +3,12 @@
 //   to exactly that validated address (no second resolution between check and connect).
 // - Redirects are never followed implicitly; each hop is re-validated.
 // - Bodies are streamed with a hard byte cap (also applied after decompression).
-import { Agent, request } from 'undici'
-import type { LookupFunction } from 'node:net'
-import zlib from 'node:zlib'
 import { Readable } from 'node:stream'
+import zlib from 'node:zlib'
+import { Agent, request } from 'undici'
 import { CRAWLER_USER_AGENT, FETCH } from '../config'
 import { GuardError, parseHttpUrl, resolvePublic, inScope, type Scope } from './urlGuard'
+import type { LookupFunction } from 'node:net'
 
 export class TooLargeError extends Error {
   constructor(limit: number) {

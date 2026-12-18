@@ -97,10 +97,6 @@ export async function penalize(host: string, retryAfterMs: number | null, minDel
   return Number(p)
 }
 
-export async function currentPenalty(host: string): Promise<number> {
-  return Number((await getRedis().get(keys(host)[2])) ?? 0)
-}
-
 /** Parse Retry-After (seconds or HTTP date), capped. */
 export function parseRetryAfter(value: string | undefined | null, now = Date.now()): number | null {
   if (!value) return null
@@ -111,6 +107,7 @@ export function parseRetryAfter(value: string | undefined | null, now = Date.now
   return Math.min(Math.max(0, date - now), RATE.maxRetryAfterMs)
 }
 
+/** @public Not called yet: clears a host's rate-limit keys, kept for maintenance (see knip.json). */
 export async function clearDomainKeys(host: string): Promise<void> {
   await getRedis().del(...keys(host))
 }

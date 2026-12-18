@@ -35,6 +35,39 @@ The easiest way to deploy your Next.js app is to use the [Vercel Platform](https
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
 
+## Code checks
+
+Every production build (`yarn build`, `npm run build` or `npx next build`) first runs these checks one step after another, and stops at the first one that fails:
+
+1. Prettier: formatting (skipped while there is no `.prettierrc.json`)
+2. ESLint: unused code, conflicts, import order, client/server imports
+3. knip: unused files, exports and dependencies
+4. TypeScript: types, unused locals and parameters
+
+`next.config.js` starts them (`scripts/build-checks.cjs`) when Next.js loads it for a build, so they run even when `next build` is called directly; `next dev` and `next start` skip them. `npm run check` runs the same steps without building.
+
+| Script | What it checks |
+| --- | --- |
+| `npm run lint` | ESLint (`eslint.config.mjs`). Redundant code: unused imports and variables, unreachable code, duplicate imports, useless renames, returns, catches, constructors and fragments. Conflicts: shadowed or redeclared names, circular imports, the same name exported twice, import order, server-only modules imported from client code (`app/components`, `app/hooks`, `app/utils`), `react-router-dom`. |
+| `npm run lint:fix` | Same, and auto-fixes what it can: removes unused/duplicate imports, sorts imports, drops useless fragments and renames. |
+| `npm run lint:dead` | knip (`knip.jsonc`): unused files, exports, types, class members and npm dependencies. |
+| `npm run format` / `format:check` | Prettier (`.prettierrc.json`): rewrites / checks formatting. |
+| `npm run typecheck` | `tsc --noEmit` with `noUnusedLocals`, `noUnusedParameters`, `allowUnreachableCode: false`. |
+| `npm run check` | All of the above, step by step (same as before a build). |
+
+- Something unused on purpose: prefix the variable or argument with `_` (`_req`, `catch (_err)`). For an export, add a `/** @public */` comment.
+- Next.js 14 does not run ESLint during `next build` with a flat `eslint.config.mjs`, which is why the checks run it.
+- To build once without the checks (e.g. while a new file is not wired up yet), set `SKIP_CODE_CHECKS=1`. PowerShell: `$env:SKIP_CODE_CHECKS=1; npx next build`.
+- knip stays on 5.x: knip 6 needs Node 20.19+.
+
+### Avoiding merge conflicts
+
+- **npm only.** `package-lock.json` is the one lockfile. `yarn` still works: `.yarnrc` points yarn at `scripts/yarn-to-npm.cjs`, which runs the npm equivalent (`yarn` / `yarn install` → `npm install`, `yarn add -D x` → `npm install x --save-dev`, `yarn build` → `npm run build`). It never writes a `yarn.lock`.
+- **Lockfile conflict:** keep either side of `package-lock.json`, then run `npm install`; npm rewrites it correctly.
+- **Line endings:** `.gitattributes` stores and checks out LF everywhere, whatever `core.autocrlf` is. `.editorconfig` makes editors use the same settings as Prettier.
+- **Before opening a PR:** run `npm run format` and `npm run lint:fix`, so formatting and import order never show up as conflicts.
+- **Formatting-only commits** go in `.git-blame-ignore-revs`. Run once per clone: `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
+
 ## Configuration note
 
 If you update @ffmpeg/core-mt to a new version, please download the new ffmpeg files in public/ffmpeg/ folder to sync with node_modules

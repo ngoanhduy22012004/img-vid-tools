@@ -1,3 +1,6 @@
+const { PHASE_PRODUCTION_BUILD } = require('next/constants')
+const { runBeforeBuild } = require('./scripts/build-checks.cjs')
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
@@ -21,4 +24,9 @@ const nextConfig = {
   },
 }
 
-module.exports = nextConfig
+// `next build` (also `npm run build` / `yarn build`) first runs the code checks step by step:
+// Prettier, ESLint, knip, TypeScript. See scripts/build-checks.cjs. `next dev` and `next start` skip them.
+module.exports = phase => {
+  if (phase === PHASE_PRODUCTION_BUILD) runBeforeBuild()
+  return nextConfig
+}

@@ -1,7 +1,7 @@
 // Server only. Starts the crawl workers once per process.
 // Called from instrumentation.ts today; a standalone worker process would call the same function.
-import os from 'node:os'
 import { randomUUID } from 'node:crypto'
+import os from 'node:os'
 import { connectDB } from '@/lib/mongo'
 import { getQueue } from './queue/bullmqQueue'
 import { runCrawl } from './runner/crawlRunner'

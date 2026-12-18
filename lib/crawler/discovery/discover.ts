@@ -2,13 +2,13 @@
 // a successful report; blocked/unverified verdicts disable Start.
 import type { DiscoveryReport } from '@/types/crawl'
 import { POLICY_VERSION, DEFAULT_OPTIONS } from '../config'
-import { GuardError, parseHttpUrl, resolvePublic, siteScope, withDefaultScheme } from '../security/urlGuard'
-import { contentTypeOf, isJsonType, pinnedFetchFollow } from '../security/pinnedFetch'
-import { fetchRobots, robotsBlocksCrawl } from './robots'
-import { readSitemaps } from './sitemap'
+import { acquireSlot, releaseSlot } from '../control/rateLimiter'
 import { newIsolatedContext } from '../fetch/browser'
 import { fetchPage } from '../fetch/fetchPage'
-import { acquireSlot, releaseSlot } from '../control/rateLimiter'
+import { contentTypeOf, isJsonType, pinnedFetchFollow } from '../security/pinnedFetch'
+import { GuardError, parseHttpUrl, resolvePublic, siteScope, withDefaultScheme } from '../security/urlGuard'
+import { fetchRobots, robotsBlocksCrawl } from './robots'
+import { readSitemaps } from './sitemap'
 
 function stripHtmlText(html: string): number {
   return html
@@ -92,6 +92,7 @@ export async function discover(rawUrl: string, pathPrefix?: string): Promise<Dis
       if (out.kind === 'ok' && out.html) {
         report.rendering = out.html.textLength > Math.max(200, rawTextLength * 1.5) ? 'dynamic' : 'static'
         report.termsLinks = out.html.termsLinks
+        if (out.html.signals.captcha) report.warnings.push('The page has a CAPTCHA-protected form (e.g. contact form). It is never used or submitted; the public content around it is collected.')
         if (report.rendering === 'dynamic') report.warnings.push('Content is rendered by JavaScript; pages are crawled with a headless browser.')
       } else if (out.kind === 'restricted') {
         report.restrictions.push(out.reason)

@@ -1,10 +1,10 @@
 // Server only. Fetch one page in the isolated browser and classify the outcome.
 import { createHash } from 'node:crypto'
-import type { IsolatedContext } from './browser'
+import { FETCH } from '../config'
+import { parseRetryAfter } from '../control/rateLimiter'
 import { extractHtml, restrictionOf, type RawHtmlExtraction } from '../extract/html'
 import { contentTypeOf, isJsonType } from '../security/pinnedFetch'
-import { parseRetryAfter } from '../control/rateLimiter'
-import { FETCH } from '../config'
+import type { IsolatedContext } from './browser'
 
 export type FetchOutcome =
   | {

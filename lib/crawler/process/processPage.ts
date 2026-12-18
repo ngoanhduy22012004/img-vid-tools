@@ -3,10 +3,10 @@
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import type { IncludeType, RecordType } from '@/types/crawl'
-import type { RawHtmlExtraction } from '../extract/html'
 import { extractJsonRows } from '../extract/json'
 import { cleanText, cleanUrl, stableStringify } from './clean'
 import { maskRecord, type PiiKind } from './pii'
+import type { RawHtmlExtraction } from '../extract/html'
 
 export interface ProcessedRecord {
   type: RecordType

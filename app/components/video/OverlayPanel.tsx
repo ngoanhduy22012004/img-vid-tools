@@ -1,7 +1,7 @@
 'use client'
 import { Box, Button, MenuItem, Select, Slider, TextField, Typography, FormControl, InputLabel } from '@mui/material'
-import { useVideoEditor } from './VideoEditorContext'
 import type { PositionOption } from '@/app/utils/videoEditorTypes'
+import { useVideoEditor } from './VideoEditorContext'
 
 const POSITIONS: { label: string; value: PositionOption }[] = [
   { label: 'Top-left', value: 'top-left' },

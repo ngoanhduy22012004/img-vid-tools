@@ -1,9 +1,9 @@
 // Server only. Aggregations for the data-quality report and metrics.
-import { CrawlRecord } from '@/models/CrawlRecord'
 import { CrawlPage } from '@/models/CrawlPage'
+import { CrawlRecord } from '@/models/CrawlRecord'
 import type { QualityReport, RecordType } from '@/types/crawl'
-import { buildQualityReport, type TypeAggregate } from '../process/quality'
 import { QUALITY } from '../config'
+import { buildQualityReport, type TypeAggregate } from '../process/quality'
 
 export async function computeQuality(jobId: string, runNo: number, anomalies: string[]): Promise<QualityReport> {
   const groups = await CrawlRecord.aggregate<{

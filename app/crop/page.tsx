@@ -1,9 +1,9 @@
 'use client'
+import { styled, alpha, Box, Typography, Button, TextField, FormControlLabel, Checkbox, Divider } from '@mui/material'
 import { useState, useRef, useCallback, useEffect } from 'react'
 import ReactCrop, { type Crop, type PixelCrop, centerCrop, makeAspectCrop } from 'react-image-crop'
-import { styled, alpha, Box, Typography, Button, TextField, FormControlLabel, Checkbox, Divider } from '@mui/material'
-import Navbar from '../components/Navbar'
 import DropZone from '../components/DropZone'
+import Navbar from '../components/Navbar'
 
 // ── Styled components ──────────────────────────────────────────────
 

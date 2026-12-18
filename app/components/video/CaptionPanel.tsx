@@ -1,7 +1,7 @@
 'use client'
 import { Box, Button, Chip, Typography } from '@mui/material'
-import { useVideoEditor } from './VideoEditorContext'
 import type { SubtitleMode } from '@/app/utils/videoEditorTypes'
+import { useVideoEditor } from './VideoEditorContext'
 
 const MODES: { label: string; value: SubtitleMode; desc: string }[] = [
   { label: 'Sidecar', value: 'sidecar', desc: 'Download .vtt file alongside video' },

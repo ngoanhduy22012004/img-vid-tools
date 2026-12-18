@@ -1,8 +1,8 @@
 // Server only. Atomic, validated job state transitions with an audit trail.
-import type { UpdateQuery } from 'mongoose'
 import { CrawlJob, type ICrawlJob } from '@/models/CrawlJob'
 import type { JobStatus } from '@/types/crawl'
 import { canTransition } from './stateRules'
+import type { UpdateQuery } from 'mongoose'
 
 export class TransitionError extends Error {
   constructor(message: string) {

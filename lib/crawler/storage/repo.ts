@@ -8,16 +8,16 @@
 // Every step is an upsert on a unique key, so retries and recovery never duplicate data.
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import { CrawlDeletion } from '@/models/CrawlDeletion'
+import { CrawlExport } from '@/models/CrawlExport'
 import { CrawlFrontier, type FrontierState, type ICrawlFrontier } from '@/models/CrawlFrontier'
+import { CrawlJob } from '@/models/CrawlJob'
+import { CrawlLog } from '@/models/CrawlLog'
 import { CrawlPage, type PageOutcome } from '@/models/CrawlPage'
 import { CrawlRawPage } from '@/models/CrawlRawPage'
 import { CrawlRecord } from '@/models/CrawlRecord'
-import { CrawlLog } from '@/models/CrawlLog'
-import { CrawlExport } from '@/models/CrawlExport'
-import { CrawlJob } from '@/models/CrawlJob'
-import { CrawlDeletion } from '@/models/CrawlDeletion'
-import type { ProcessedRecord } from '../process/processPage'
 import { dataDir } from '../config'
+import type { ProcessedRecord } from '../process/processPage'
 
 export interface FrontierInsert {
   url: string
