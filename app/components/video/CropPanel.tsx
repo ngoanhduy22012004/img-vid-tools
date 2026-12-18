@@ -1,7 +1,7 @@
 'use client'
 import { Box, Chip, FormControlLabel, Slider, Switch, TextField, Typography, Alert } from '@mui/material'
-import { useVideoEditor } from './VideoEditorContext'
 import type { AspectRatio } from '@/app/utils/videoEditorTypes'
+import { useVideoEditor } from './VideoEditorContext'
 
 const ASPECT_OPTIONS: { label: string; value: AspectRatio }[] = [
   { label: 'Free', value: 'free' },

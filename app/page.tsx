@@ -1,6 +1,6 @@
 'use client'
-import NextLink from 'next/link'
 import { styled, alpha, Box, Typography } from '@mui/material'
+import NextLink from 'next/link'
 import Navbar from './components/Navbar'
 
 const Main = styled(Box)({
@@ -63,6 +63,12 @@ const tools = [
     icon: '📥',
     title: 'Data Import',
     description: 'Import and manage entity data from spreadsheets or CSV files. Map columns, validate, and push records in bulk.',
+  },
+  {
+    href: '/crawl-to-excel',
+    icon: '🕷️',
+    title: 'Crawl to Excel',
+    description: 'Crawl a website (tables, text, links, images, JSON APIs) within robots.txt and site rules, preview the data, and export it to Excel.',
   },
 ]
 

@@ -1,8 +1,8 @@
 'use client'
-import { useState, useRef } from 'react'
 import { styled, alpha, Box, Typography, Button, Slider, Divider } from '@mui/material'
-import Navbar from '../components/Navbar'
+import { useState, useRef } from 'react'
 import DropZone from '../components/DropZone'
+import Navbar from '../components/Navbar'
 
 // ── Styled components ──────────────────────────────────────────────
 

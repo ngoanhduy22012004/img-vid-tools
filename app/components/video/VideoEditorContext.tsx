@@ -8,6 +8,10 @@ import {
   useEffect,
   type ReactNode,
 } from 'react'
+import { useFFmpeg, detectVideoRotation } from '@/app/hooks/useFFmpeg'
+import { buildFfmpegArgs } from '@/app/utils/ffmpegFilters'
+import { buildSeoTxt } from '@/app/utils/seo'
+import { validateCrop, validateFilename, sanitizeFilename, getFileSizeWarning } from '@/app/utils/validation'
 import type {
   Panel,
   ResolutionPreset,
@@ -18,11 +22,7 @@ import type {
   VideoMeta,
 } from '@/app/utils/videoEditorTypes'
 import { ASPECT_RATIO_VALUES } from '@/app/utils/videoEditorTypes'
-import { validateCrop, validateFilename, sanitizeFilename, getFileSizeWarning } from '@/app/utils/validation'
 import { srtToVtt } from '@/app/utils/vttUtils'
-import { buildFfmpegArgs } from '@/app/utils/ffmpegFilters'
-import { buildSeoTxt } from '@/app/utils/seo'
-import { useFFmpeg, detectVideoRotation } from '@/app/hooks/useFFmpeg'
 
 // ── Time helpers ──────────────────────────────────────────────────────
 

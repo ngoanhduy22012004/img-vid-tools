@@ -1,5 +1,8 @@
 'use client'
-import React, { useState, useCallback, useRef, useEffect } from 'react'
+import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined'
+import ErrorIcon from '@mui/icons-material/Error'
+import UploadFileIcon from '@mui/icons-material/UploadFile'
+import { styled, alpha, Box, Typography, Button, Alert, CircularProgress, Select, MenuItem, FormControl, InputLabel, Chip, LinearProgress, Tooltip } from '@mui/material'
 import {
   useReactTable,
   getCoreRowModel,
@@ -7,11 +10,8 @@ import {
   createColumnHelper,
   type ColumnDef,
 } from '@tanstack/react-table'
-import { styled, alpha, Box, Typography, Button, Alert, CircularProgress, Select, MenuItem, FormControl, InputLabel, Chip, LinearProgress, Tooltip } from '@mui/material'
-import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined'
-import ErrorIcon from '@mui/icons-material/Error'
-import UploadFileIcon from '@mui/icons-material/UploadFile'
 import NextLink from 'next/link'
+import React, { useState, useCallback, useRef, useEffect } from 'react'
 
 import { parseFile, ParseError } from '@/lib/parser'
 import { validateRows, allValid, buildRuntimeSchema } from '@/lib/validator'
@@ -154,10 +154,10 @@ export default function ImportPage() {
 
   // Reset operation when entity changes
   const handleEntityChange = (id: string) => {
-    const e = entityList.find(e => e._id === id) ?? null
-    setSelectedEntity(e)
-    if (e && !e.operations.includes(operation)) {
-      setOperation(e.operations[0])
+    const entity = entityList.find(e => e._id === id) ?? null
+    setSelectedEntity(entity)
+    if (entity && !entity.operations.includes(operation)) {
+      setOperation(entity.operations[0])
     }
   }
 

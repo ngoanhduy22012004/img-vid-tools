@@ -1,8 +1,8 @@
 'use client'
 import { Box, Chip, Typography, Alert } from '@mui/material'
-import { useVideoEditor } from './VideoEditorContext'
 import { RESOLUTION_PRESETS } from '@/app/utils/videoEditorTypes'
 import type { ResolutionPreset } from '@/app/utils/videoEditorTypes'
+import { useVideoEditor } from './VideoEditorContext'
 
 const PRESETS: ResolutionPreset[] = ['original', '1080p', '720p', '480p']
 

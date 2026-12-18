@@ -1,5 +1,4 @@
 export type Operation = 'create' | 'update' | 'upsert' | 'delete'
-export type ImportStatus = 'idle' | 'running' | 'done' | 'error'
 export type RunStatus = 'success' | 'partial' | 'failed'
 
 export type FieldType =
@@ -108,10 +107,4 @@ export interface ImportSnapshotRecord {
   payload: Record<string, unknown>[]
   createdIds?: string[]
   createdAt: string
-}
-
-// ── Settings ──────────────────────────────────────────────────────────
-
-export interface AppSettings {
-  baseUrl: string
 }

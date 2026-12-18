@@ -1,0 +1,31 @@
+// Dead-code check: unused files, exports, types, class members and dependencies.
+// Run with `npm run lint:dead` (it also runs before every `next build`, see scripts/build-checks.cjs).
+// knip is pinned to 5.x: knip 6 needs Node >= 20.19, this project runs on Node 18.
+{
+  "$schema": "./node_modules/knip/schema-jsonc.json",
+  // The Next.js plugin is enabled automatically and adds the App Router entry points
+  // (app/**/page|layout|route|loading|error|not-found…, instrumentation.ts, next.config.js).
+  "entry": [
+    // Crawl worker, loaded by instrumentation.ts with a dynamic import: listed explicitly so
+    // it is never reported as unused if that import changes shape.
+    "lib/crawler/bootstrap.ts",
+    // Run by yarn itself (`yarn-path` in .yarnrc), never imported.
+    "scripts/yarn-to-npm.cjs"
+  ],
+  "project": ["**/*.{js,mjs,cjs,ts,tsx}"],
+  // Static assets are loaded by URL at runtime (e.g. public/ffmpeg/ffmpeg-core.js).
+  "ignore": ["public/**"],
+  // An export that is also used inside its own file costs nothing (tree-shaken);
+  // only report exports that nothing uses at all.
+  "ignoreExportsUsedInFile": true,
+  "ignoreDependencies": [
+    // Not imported: public/ffmpeg/ffmpeg-core.{js,wasm} are copied from these packages
+    // by hand (see README "Configuration note").
+    "@ffmpeg/core",
+    "@ffmpeg/core-mt",
+    // Not imported: Next.js uses it for image optimisation under `next start`.
+    "sharp"
+  ]
+  // To keep an export that is intentionally unused (public API, not wired up yet),
+  // tag it with a `/** @public */` JSDoc comment instead of adding it here.
+}

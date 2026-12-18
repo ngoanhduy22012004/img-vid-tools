@@ -1,7 +1,7 @@
-import type { LogoState, PositionOption, ResolutionPreset, SubtitleMode, VideoMeta } from './videoEditorTypes'
 import { RESOLUTION_PRESETS } from './videoEditorTypes'
-import type { CropValues } from './validation'
 import { escapeDrawtext, cuesToDrawtextFilters, parseVttCues } from './vttUtils'
+import type { CropValues } from './validation'
+import type { LogoState, PositionOption, ResolutionPreset, SubtitleMode, VideoMeta } from './videoEditorTypes'
 
 // ── Logo file helpers ────────────────────────────────────────────────
 
