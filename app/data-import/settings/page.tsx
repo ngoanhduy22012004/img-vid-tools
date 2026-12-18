@@ -60,7 +60,7 @@ export default function SettingsPage() {
     <Box>
       <Typography variant="h5" sx={{ fontWeight: 700, mb: 0.5 }}>Settings</Typography>
       <Typography sx={{ color: 'text.secondary', fontSize: 14, mb: 3 }}>
-        Configure the backend connection. The token is stored only in your browser.
+        Configure the backend connection. The token is stored in your browser and sent with Data Import and Crawl to Excel requests.
       </Typography>
 
       <Card>
@@ -88,7 +88,7 @@ export default function SettingsPage() {
             type="password"
             sx={{ mb: 0.5 }}
             error={!!errors.token}
-            helperText={errors.token?.message ?? 'Stored in localStorage — never sent to this server.'}
+            helperText={errors.token?.message ?? 'Stored in localStorage. Sent to this server per request to authenticate you with the backend; never stored on the server.'}
             {...register('token')}
           />
 

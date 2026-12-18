@@ -1,6 +1,6 @@
 'use client'
 import NextLink from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { useState, useRef, useEffect } from 'react'
 import { styled, alpha, Box, Typography, Popper, Paper, MenuList, MenuItem } from '@mui/material'
 
@@ -70,9 +70,11 @@ const toolItems = [
   { href: '/compress-image', label: 'Compress Images', icon: '🗜️' },
   { href: '/edit-video', label: 'Edit Video', icon: '🎬' },
   { href: '/data-import', label: 'Data Import', icon: '📥' },
+  { href: '/crawl-to-excel', label: 'Crawl to Excel', icon: '🕷️' },
 ]
 
 export default function Navbar() {
+  const router = useRouter()
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
   const anchorRef = useRef<HTMLButtonElement>(null)
@@ -96,7 +98,7 @@ export default function Navbar() {
 
   return (
     <Nav>
-      <Brand>
+      <Brand onClick={() => router.push('/')} sx={{ cursor: 'pointer' }}>
         <span style={{ fontSize: 22 }}>🖼</span>
         <Typography sx={{ fontWeight: 700, fontSize: 18, color: 'primary.main', letterSpacing: '-0.3px' }}>
           Image Tools

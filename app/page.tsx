@@ -64,6 +64,12 @@ const tools = [
     title: 'Data Import',
     description: 'Import and manage entity data from spreadsheets or CSV files. Map columns, validate, and push records in bulk.',
   },
+  {
+    href: '/crawl-to-excel',
+    icon: '🕷️',
+    title: 'Crawl to Excel',
+    description: 'Crawl a website (tables, text, links, images, JSON APIs) within robots.txt and site rules, preview the data, and export it to Excel.',
+  },
 ]
 
 export default function Home() {
